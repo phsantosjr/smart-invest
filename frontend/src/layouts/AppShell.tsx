@@ -57,9 +57,13 @@ export function AppShell() {
   return (
     <div className="min-h-screen bg-surface font-sans text-sm text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
       <AppSidebar />
-      <div className={sidebarCollapsed ? "pl-16" : "pl-64"}>
+      <div
+        className={`transition-[padding] duration-200 ease-in-out ${
+          sidebarCollapsed ? "pl-16" : "pl-64"
+        }`}
+      >
         <AppHeader breadcrumb={breadcrumb} sidebarCollapsed={sidebarCollapsed} />
-        <main className="relative min-h-screen w-full bg-surface px-space-lg pb-space-xl pt-16">
+        <main className="relative min-h-screen w-full min-w-0 bg-surface px-space-lg pb-space-xl pt-16">
           <RoutedOutlet />
         </main>
       </div>

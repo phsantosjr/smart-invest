@@ -2,11 +2,17 @@ import type {
   BrokerageAccount,
   BrokerageAccountWrite,
   Institution,
+  InstitutionWrite,
 } from "../types/accounts";
 import api from "./api";
 
 export async function fetchInstitutions(): Promise<Institution[]> {
   const { data } = await api.get<Institution[]>("/institutions");
+  return data;
+}
+
+export async function createInstitution(body: InstitutionWrite): Promise<Institution> {
+  const { data } = await api.post<Institution>("/institutions", body);
   return data;
 }
 

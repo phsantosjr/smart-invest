@@ -25,6 +25,7 @@ import type {
 } from "../../../types/incomeReports";
 import type { IncomeAssetSummaryRow } from "../../../types/incomeSummary";
 import { formatBrl } from "../../../utils/money";
+import { TAB_NAV_ACTIVE, TAB_NAV_INACTIVE } from "../../../utils/tabNavClasses";
 import { assetTypeLabel } from "../../transactions/utils/assetDisplay";
 
 type DividendsTab = "consolidated" | "monthly" | "reinvestment";
@@ -103,11 +104,7 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={
-        active
-          ? "rounded-md bg-primary-container px-3 py-2 text-xs font-semibold text-on-primary shadow-sm"
-          : "rounded-md px-3 py-2 text-xs font-medium text-on-surface-variant hover:bg-surface-container-high"
-      }
+      className={`rounded-md px-3 py-2 text-xs ${active ? TAB_NAV_ACTIVE : TAB_NAV_INACTIVE}`}
     >
       {children}
     </button>

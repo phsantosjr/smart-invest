@@ -4,6 +4,7 @@ import uiReducer, {
   hydrateTheme,
   setThemeMode,
   setValuesHidden,
+  toggleSidebarCollapsed,
   toggleThemeMode,
   toggleValuesHidden,
 } from "../src/features/ui/uiSlice";
@@ -28,6 +29,12 @@ describe("uiSlice", () => {
     expect(uiReducer({ ...baseUi, themeMode: "dark" }, hydrateTheme("light")).themeMode).toBe(
       "light",
     );
+  });
+
+  it("toggles sidebar collapsed state", () => {
+    const collapsed = uiReducer(baseUi, toggleSidebarCollapsed());
+    expect(collapsed.sidebarCollapsed).toBe(true);
+    expect(uiReducer(collapsed, toggleSidebarCollapsed()).sidebarCollapsed).toBe(false);
   });
 
   it("toggles financial values visibility", () => {

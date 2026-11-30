@@ -3,6 +3,7 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 export type ThemeMode = "light" | "dark";
 export const THEME_STORAGE_KEY = "smart-invest-theme";
 export const VALUES_HIDDEN_STORAGE_KEY = "smart-invest-values-hidden";
+export const SIDEBAR_COLLAPSED_STORAGE_KEY = "smart-invest-sidebar-collapsed";
 
 type UiState = {
   themeMode: ThemeMode;
@@ -25,9 +26,16 @@ function readStoredValuesHidden(): boolean {
   return localStorage.getItem(VALUES_HIDDEN_STORAGE_KEY) === "1";
 }
 
+function readStoredSidebarCollapsed(): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  return localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === "1";
+}
+
 const initialState: UiState = {
   themeMode: readStoredTheme(),
-  sidebarCollapsed: false,
+  sidebarCollapsed: readStoredSidebarCollapsed(),
   valuesHidden: readStoredValuesHidden(),
 };
 

@@ -9,6 +9,8 @@ import { fetchAssets } from "../../../services/assetsApi";
 import { fetchFixedIncomeValuations } from "../../../services/fixedIncomeValuationsApi";
 import { fetchPortfolio } from "../../../services/portfolioApi";
 import { formatBrl } from "../../../utils/money";
+import { TAB_NAV_ACTIVE, TAB_NAV_INACTIVE } from "../../../utils/tabNavClasses";
+import { EditFixedIncomeDrawer } from "../components/EditFixedIncomeDrawer";
 import { UpdateBalanceDrawer } from "../components/UpdateBalanceDrawer";
 import type { IndexerFilter } from "../utils/fixedIncomeDisplay";
 import {
@@ -38,7 +40,8 @@ export function FixedIncomePage() {
   const [indexerFilter, setIndexerFilter] = useState<IndexerFilter>("all");
   const [titularFilter, setTitularFilter] = useState<TitularFilter>("all");
   const [search, setSearch] = useState("");
-  const [drawerRow, setDrawerRow] = useState<FixedIncomeRow | null>(null);
+  const [balanceDrawerRow, setBalanceDrawerRow] = useState<FixedIncomeRow | null>(null);
+  const [editDrawerRow, setEditDrawerRow] = useState<FixedIncomeRow | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -106,8 +109,8 @@ export function FixedIncomePage() {
   const filteredNet = filteredRows.reduce((sum, row) => sum + row.netBalance, 0);
 
   return (
-  <div className="flex w-full flex-col pb-space-xl">
-      <PageHeader onOpenBatch={() => setDrawerRow(rows[0] ?? null)} />
+  <div className="flex w-full min-w-0 flex-col pb-space-xl">
+      <PageHeader onOpenBatch={() => setBalanceDrawerRow(rows[0] ?? null)} />
       {error ? (
         <p
           role="alert"
@@ -136,23 +139,33 @@ export function FixedIncomePage() {
             totalCount={rows.length}
             investedTotal={filteredInvested}
             netProjected={filteredNet}
-            onUpdate={setDrawerRow}
+            onUpdateBalance={setBalanceDrawerRow}
+            onEdit={setEditDrawerRow}
           />
           <InfoNotice />
         </>
       )}
       <UpdateBalanceDrawer
-        row={drawerRow}
-        open={drawerRow != null}
-        onClose={() => setDrawerRow(null)}
+        row={balanceDrawerRow}
+        open={balanceDrawerRow != null}
+        onClose={() => setBalanceDrawerRow(null)}
         onSaved={() => void load()}
       />
-      {drawerRow ? (
+      <EditFixedIncomeDrawer
+        row={editDrawerRow}
+        open={editDrawerRow != null}
+        onClose={() => setEditDrawerRow(null)}
+        onSaved={() => void load()}
+      />
+      {balanceDrawerRow || editDrawerRow ? (
         <button
           type="button"
           aria-label="Fechar painel"
           className="fixed inset-0 z-40 bg-black/40"
-          onClick={() => setDrawerRow(null)}
+          onClick={() => {
+            setBalanceDrawerRow(null);
+            setEditDrawerRow(null);
+          }}
         />
       ) : null}
     </div>
@@ -348,11 +361,9 @@ function FilterBar({
               key={tab.id}
               type="button"
               onClick={() => onIndexerFilter(tab.id)}
-              className={
-                active
-                  ? "whitespace-nowrap rounded bg-surface-container-high px-3 py-1.5 text-label-md font-label-md font-semibold text-on-surface transition-colors"
-                  : "whitespace-nowrap rounded px-3 py-1.5 text-label-md font-label-md text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
-              }
+              className={`whitespace-nowrap rounded px-3 py-1.5 text-label-md font-label-md ${
+                active ? TAB_NAV_ACTIVE : TAB_NAV_INACTIVE
+              }`}
             >
               {tab.label} ({count})
             </button>
@@ -413,14 +424,181 @@ function TitularPill({
     <button
       type="button"
       onClick={onClick}
-      className={
-        active
-          ? "rounded bg-surface-bright px-2 py-0.5 text-label-sm font-label-sm font-semibold text-on-surface"
-          : "rounded px-2 py-0.5 text-label-sm font-label-sm text-on-surface-variant hover:text-on-surface"
-      }
+      className={`rounded px-2 py-0.5 text-label-sm font-label-sm ${
+        active ? TAB_NAV_ACTIVE : TAB_NAV_INACTIVE
+      }`}
     >
       {label}
     </button>
+  );
+}
+
+const stickyCell =
+  "bg-surface-container group-hover:bg-surface-container-high/30 transition-colors";
+const stickyHeadCell = "bg-surface-container-high";
+
+function FixedIncomeTitleCell({
+  row,
+  constrained = true,
+}: {
+  row: FixedIncomeRow;
+  constrained?: boolean;
+}) {
+  return (
+    <div
+      className={`flex items-center gap-space-sm ${
+        constrained ? "min-w-[11rem] max-w-[16rem]" : ""
+      }`}
+    >
+      <span
+        className={`shrink-0 rounded px-1.5 py-0.5 text-label-sm font-label-sm font-bold tracking-tight ${row.instrumentBadgeClass}`}
+      >
+        {row.instrumentBadge}
+      </span>
+      <div className="flex min-w-0 flex-col">
+        <span
+          className={`text-label-md font-label-md font-semibold text-on-surface ${constrained ? "truncate" : ""}`}
+        >
+          {row.title}
+        </span>
+        <span
+          className={`text-body-sm font-body-sm text-on-surface-variant ${constrained ? "truncate" : ""}`}
+        >
+          {row.issuerLine}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function FixedIncomeRowActions({
+  row,
+  onEdit,
+  onUpdateBalance,
+  layout = "compact",
+}: {
+  row: FixedIncomeRow;
+  onEdit: (row: FixedIncomeRow) => void;
+  onUpdateBalance: (row: FixedIncomeRow) => void;
+  layout?: "compact" | "expanded";
+}) {
+  const btnEdit =
+    layout === "expanded"
+      ? "flex flex-1 items-center justify-center gap-1.5 rounded bg-surface-container-high px-3 py-2 text-label-sm font-label-sm font-medium text-on-surface transition-colors hover:bg-surface-bright"
+      : "flex h-8 w-8 shrink-0 items-center justify-center rounded bg-surface-container-high text-on-surface-variant transition-colors hover:bg-surface-bright hover:text-on-surface";
+
+  const btnBalance =
+    layout === "expanded"
+      ? "flex flex-1 items-center justify-center gap-1.5 rounded bg-primary-container px-3 py-2 text-label-sm font-label-sm font-medium text-on-primary-container transition-opacity hover:opacity-90"
+      : "flex h-8 shrink-0 items-center gap-1 rounded bg-surface-container-high px-2 text-label-sm font-label-sm text-on-surface transition-colors hover:bg-primary-container hover:text-on-primary-container";
+
+  const btnHistory =
+    layout === "expanded"
+      ? "flex h-full w-10 shrink-0 items-center justify-center rounded bg-surface-container-high text-on-surface-variant transition-colors hover:bg-surface-bright hover:text-on-surface"
+      : "flex h-8 w-8 shrink-0 items-center justify-center rounded bg-surface-container-high text-on-surface-variant transition-colors hover:bg-surface-bright hover:text-on-surface";
+
+  return (
+    <div
+      className={
+        layout === "expanded"
+          ? "flex w-full gap-2"
+          : "flex items-center justify-end gap-1"
+      }
+    >
+      <button
+        type="button"
+        aria-label="Editar dados do título"
+        title="Editar nome, emissor, indexador e vencimento"
+        onClick={() => onEdit(row)}
+        className={btnEdit}
+      >
+        <MaterialIcon name="edit_note" size={16} />
+        {layout === "expanded" ? <span>Editar</span> : null}
+      </button>
+      <button
+        type="button"
+        aria-label="Atualizar saldo"
+        onClick={() => onUpdateBalance(row)}
+        className={btnBalance}
+      >
+        <MaterialIcon name="account_balance_wallet" size={16} />
+        <span>Saldo</span>
+      </button>
+      <Link
+        to={`/fixed-income/${row.assetId}`}
+        aria-label="Ver extrato"
+        title="Ver extrato"
+        className={btnHistory}
+      >
+        <MaterialIcon name="history" size={16} />
+      </Link>
+    </div>
+  );
+}
+
+function FixedIncomeMobileCards({
+  rows,
+  onUpdateBalance,
+  onEdit,
+}: {
+  rows: FixedIncomeRow[];
+  onUpdateBalance: (row: FixedIncomeRow) => void;
+  onEdit: (row: FixedIncomeRow) => void;
+}) {
+  return (
+    <ul className="flex flex-col gap-space-sm">
+      {rows.map((row) => (
+        <li
+          key={row.id}
+          className="rounded bg-surface-container p-space-md shadow-sm"
+        >
+          <FixedIncomeTitleCell row={row} constrained={false} />
+          <dl className="mt-space-sm grid grid-cols-2 gap-x-space-md gap-y-2 text-label-sm font-label-sm">
+            <div>
+              <dt className="text-on-surface-variant">Vencimento</dt>
+              <dd className="font-mono-financial tabular-nums text-on-surface">
+                {row.maturityLine ?? "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-on-surface-variant">Saldo bruto</dt>
+              <dd className="font-mono-financial text-base font-semibold tabular-nums text-on-surface">
+                {formatBrl(row.grossBalance)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-on-surface-variant">Saldo líquido</dt>
+              <dd className="font-mono-financial tabular-nums text-secondary">
+                {formatBrl(row.netBalance)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-on-surface-variant">Aporte</dt>
+              <dd className="font-mono-financial tabular-nums text-on-surface">
+                {formatBrl(row.investedAmount)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-on-surface-variant">Rentabilidade</dt>
+              <dd className="font-mono-financial tabular-nums text-secondary">
+                {formatSignedBrl(row.gainAmount)} ({formatSignedPercent(row.gainPercent)})
+              </dd>
+            </div>
+          </dl>
+          <div className="mt-space-md text-label-sm font-label-sm text-on-surface-variant">
+            {row.custodian} · {row.holderName}
+          </div>
+          <div className="mt-space-md border-t border-outline-variant/20 pt-space-md">
+            <FixedIncomeRowActions
+              row={row}
+              onEdit={onEdit}
+              onUpdateBalance={onUpdateBalance}
+              layout="expanded"
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -429,13 +607,15 @@ function PositionsTable({
   totalCount,
   investedTotal,
   netProjected,
-  onUpdate,
+  onUpdateBalance,
+  onEdit,
 }: {
   rows: FixedIncomeRow[];
   totalCount: number;
   investedTotal: number;
   netProjected: number;
-  onUpdate: (row: FixedIncomeRow) => void;
+  onUpdateBalance: (row: FixedIncomeRow) => void;
+  onEdit: (row: FixedIncomeRow) => void;
 }) {
   if (rows.length === 0) {
     return (
@@ -454,163 +634,152 @@ function PositionsTable({
   }
 
   return (
-    <div className="mt-space-md w-full overflow-hidden rounded bg-surface-container shadow-sm">
-      <div className="w-full overflow-x-auto">
-        <table className="min-w-[1100px] w-full border-collapse text-left">
-          <thead>
-            <tr className="select-none bg-surface-container-high text-label-sm font-label-sm uppercase tracking-wider text-on-surface-variant">
-              <th className="px-space-md py-2.5 font-semibold">Título / emissor</th>
-              <th className="px-space-md py-2.5 font-semibold">Indexador &amp; taxa</th>
-              <th className="px-space-md py-2.5 font-semibold">Isenção fiscal</th>
-              <th className="px-space-md py-2.5 font-semibold">Titular</th>
-              <th className="px-space-md py-2.5 font-semibold">Custodiante</th>
-              <th className="px-space-md py-2.5 font-semibold">Vencimento</th>
-              <th className="px-space-md py-2.5 text-right font-semibold">Aporte inicial</th>
-              <th className="px-space-md py-2.5 text-right font-semibold">Saldo bruto atual</th>
-              <th className="px-space-md py-2.5 text-right font-semibold">Saldo líquido</th>
-              <th className="px-space-md py-2.5 text-right font-semibold">Rent. acumulada</th>
-              <th className="px-space-md py-2.5 text-center font-semibold">Última atualiz.</th>
-              <th className="px-space-md py-2.5 text-right font-semibold">Ações</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-surface-container-high/40 text-body-sm font-body-sm">
-            {rows.map((row) => (
-              <tr
-                key={row.id}
-                className="group transition-colors hover:bg-surface-container-high/30"
-              >
-                <td className="px-space-md py-3">
-                  <div className="flex items-center gap-space-sm">
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-label-sm font-label-sm font-bold tracking-tight ${row.instrumentBadgeClass}`}
-                    >
-                      {row.instrumentBadge}
-                    </span>
-                    <div className="flex flex-col">
-                      <span className="text-label-md font-label-md font-semibold text-on-surface">
-                        {row.title}
+    <div className="mt-space-md w-full min-w-0">
+      <div className="lg:hidden">
+        <FixedIncomeMobileCards rows={rows} onEdit={onEdit} onUpdateBalance={onUpdateBalance} />
+      </div>
+
+      <div className="hidden lg:block overflow-hidden rounded bg-surface-container shadow-sm">
+        <p className="sr-only">
+          Tabela com rolagem horizontal; a coluna de ações permanece fixa à direita.
+        </p>
+        <div className="relative w-full max-w-full overflow-x-auto overscroll-x-contain">
+          <table className="min-w-[40rem] w-full border-collapse text-left">
+            <thead>
+              <tr className="select-none text-label-sm font-label-sm uppercase tracking-wider text-on-surface-variant">
+                <th
+                  className={`sticky left-0 z-20 min-w-[12rem] px-space-md py-2.5 font-semibold ${stickyHeadCell} shadow-[4px_0_8px_-4px_rgba(0,0,0,0.12)]`}
+                >
+                  Título / emissor
+                </th>
+                <th className={`hidden 2xl:table-cell px-space-md py-2.5 font-semibold ${stickyHeadCell}`}>
+                  Titular
+                </th>
+                <th className={`hidden 2xl:table-cell px-space-md py-2.5 font-semibold ${stickyHeadCell}`}>
+                  Custodiante
+                </th>
+                <th className={`hidden xl:table-cell px-space-md py-2.5 font-semibold ${stickyHeadCell}`}>
+                  Vencimento
+                </th>
+                <th className={`hidden xl:table-cell px-space-md py-2.5 text-right font-semibold ${stickyHeadCell}`}>
+                  Aporte inicial
+                </th>
+                <th className={`px-space-md py-2.5 text-right font-semibold ${stickyHeadCell}`}>
+                  Saldo bruto
+                </th>
+                <th className={`hidden xl:table-cell px-space-md py-2.5 text-right font-semibold ${stickyHeadCell}`}>
+                  Saldo líquido
+                </th>
+                <th className={`hidden 2xl:table-cell px-space-md py-2.5 text-right font-semibold ${stickyHeadCell}`}>
+                  Rent. acumulada
+                </th>
+                <th className={`hidden 2xl:table-cell px-space-md py-2.5 text-center font-semibold ${stickyHeadCell}`}>
+                  Última atualiz.
+                </th>
+                <th
+                  className={`sticky right-0 z-20 min-w-[9.5rem] px-space-sm py-2.5 text-right font-semibold ${stickyHeadCell} shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.12)]`}
+                >
+                  Ações
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-surface-container-high/40 text-body-sm font-body-sm">
+              {rows.map((row) => (
+                <tr
+                  key={row.id}
+                  className="group transition-colors hover:bg-surface-container-high/30"
+                >
+                  <td
+                    className={`sticky left-0 z-10 px-space-md py-3 ${stickyCell} shadow-[4px_0_8px_-4px_rgba(0,0,0,0.08)]`}
+                  >
+                    <FixedIncomeTitleCell row={row} />
+                  </td>
+                  <td className="hidden 2xl:table-cell px-space-md py-3">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-label-sm font-label-sm ${
+                          row.holderAccent === "primary"
+                            ? "bg-secondary-container text-on-secondary"
+                            : "bg-primary-container text-on-primary-container"
+                        }`}
+                      >
+                        {row.holderInitial}
                       </span>
-                      <span className="text-body-sm font-body-sm text-on-surface-variant">
-                        {row.issuerLine}
+                      <span className="text-body-sm font-body-sm text-on-surface">
+                        {row.holderName}
                       </span>
                     </div>
-                  </div>
-                </td>
-                <td className="px-space-md py-3">
-                  <div className="flex flex-col">
-                    <span className="font-mono-financial text-numeric-mono-sm font-semibold tabular-nums text-secondary">
-                      {row.indexerPrimary}
-                    </span>
-                    <span className="text-body-sm font-body-sm text-on-surface-variant">
-                      {row.indexerSecondary}
-                    </span>
-                  </div>
-                </td>
-                <td className="px-space-md py-3">
-                  <TaxBadge exempt={row.taxExempt} label={row.taxLabel} />
-                </td>
-                <td className="px-space-md py-3">
-                  <div className="flex items-center gap-1.5">
+                  </td>
+                  <td className="hidden 2xl:table-cell max-w-[10rem] truncate px-space-md py-3 text-body-sm font-body-sm text-on-surface">
+                    {row.custodian}
+                  </td>
+                  <td className="hidden xl:table-cell px-space-md py-3">
+                    {row.maturityLine ? (
+                      <span className="font-mono-financial text-numeric-mono-sm tabular-nums text-on-surface-variant">
+                        {row.maturityLine}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td className="hidden xl:table-cell px-space-md py-3 text-right font-mono-financial text-numeric-mono-sm tabular-nums text-on-surface">
+                    {formatBrl(row.investedAmount)}
+                  </td>
+                  <td className="whitespace-nowrap px-space-md py-3 text-right font-mono-financial text-numeric-mono-md font-semibold tabular-nums text-on-surface">
+                    {formatBrl(row.grossBalance)}
+                  </td>
+                  <td className="hidden xl:table-cell px-space-md py-3 text-right font-mono-financial text-numeric-mono-sm font-medium tabular-nums text-secondary">
+                    {formatBrl(row.netBalance)}
+                  </td>
+                  <td className="hidden 2xl:table-cell px-space-md py-3 text-right">
+                    <div className="flex flex-col items-end">
+                      <span className="font-mono-financial text-numeric-mono-sm font-medium tabular-nums text-secondary">
+                        {formatSignedBrl(row.gainAmount)}
+                      </span>
+                      <span className="text-label-sm font-label-sm tabular-nums text-secondary">
+                        {formatSignedPercent(row.gainPercent)}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="hidden 2xl:table-cell px-space-md py-3 text-center">
                     <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-label-sm font-label-sm ${
-                        row.holderAccent === "primary"
-                          ? "bg-secondary-container text-on-secondary"
-                          : "bg-primary-container text-on-primary-container"
+                      className={`rounded bg-surface-container-high px-1.5 py-0.5 text-label-sm font-label-sm ${
+                        row.hasValuation ? "text-secondary" : "text-on-surface-variant"
                       }`}
                     >
-                      {row.holderInitial}
+                      {row.valuationRecency}
                     </span>
-                    <span className="text-body-sm font-body-sm text-on-surface">{row.holderName}</span>
-                  </div>
-                </td>
-                <td className="px-space-md py-3 text-body-sm font-body-sm text-on-surface">
-                  {row.custodian}
-                </td>
-                <td className="px-space-md py-3">
-                  {row.maturityLine ? (
-                    <span className="font-mono-financial text-numeric-mono-sm tabular-nums text-on-surface-variant">
-                      {row.maturityLine}
-                    </span>
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td className="px-space-md py-3 text-right font-mono-financial text-numeric-mono-sm tabular-nums text-on-surface">
-                  {formatBrl(row.investedAmount)}
-                </td>
-                <td className="px-space-md py-3 text-right font-mono-financial text-numeric-mono-md font-semibold tabular-nums text-on-surface">
-                  {formatBrl(row.grossBalance)}
-                </td>
-                <td className="px-space-md py-3 text-right font-mono-financial text-numeric-mono-sm font-medium tabular-nums text-secondary">
-                  {formatBrl(row.netBalance)}
-                </td>
-                <td className="px-space-md py-3 text-right">
-                  <div className="flex flex-col items-end">
-                    <span className="font-mono-financial text-numeric-mono-sm font-medium tabular-nums text-secondary">
-                      {formatSignedBrl(row.gainAmount)}
-                    </span>
-                    <span className="text-label-sm font-label-sm tabular-nums text-secondary">
-                      {formatSignedPercent(row.gainPercent)}
-                    </span>
-                  </div>
-                </td>
-                <td className="px-space-md py-3 text-center">
-                  <span
-                    className={`rounded bg-surface-container-high px-1.5 py-0.5 text-label-sm font-label-sm ${
-                      row.hasValuation ? "text-secondary" : "text-on-surface-variant"
-                    }`}
+                  </td>
+                  <td
+                    className={`sticky right-0 z-10 px-space-sm py-3 ${stickyCell} shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)]`}
                   >
-                    {row.valuationRecency}
-                  </span>
-                </td>
-                <td className="px-space-md py-3 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <button
-                      type="button"
-                      onClick={() => onUpdate(row)}
-                      className="flex h-7 items-center gap-1 rounded bg-surface-container-high px-2.5 text-label-sm font-label-sm text-on-surface transition-colors hover:bg-primary-container hover:text-on-primary-container"
-                    >
-                      <MaterialIcon name="edit" size={15} />
-                      Atualizar saldo
-                    </button>
-                    <Link
-                      to={`/fixed-income/${row.assetId}`}
-                      title="Ver extrato"
-                      className="flex h-7 w-7 items-center justify-center rounded bg-surface-container-high text-on-surface-variant transition-colors hover:bg-surface-bright hover:text-on-surface"
-                    >
-                      <MaterialIcon name="history" size={16} />
-                    </Link>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    <FixedIncomeRowActions
+                      row={row}
+                      onEdit={onEdit}
+                      onUpdateBalance={onUpdateBalance}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <TableFooter
+          visibleCount={rows.length}
+          totalCount={totalCount}
+          investedTotal={investedTotal}
+          netProjected={netProjected}
+        />
       </div>
+
       <TableFooter
         visibleCount={rows.length}
         totalCount={totalCount}
         investedTotal={investedTotal}
         netProjected={netProjected}
+        className="mt-space-sm rounded bg-surface-container lg:hidden"
       />
     </div>
-  );
-}
-
-function TaxBadge({ exempt, label }: { exempt: boolean; label: string }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-label-sm font-label-sm ${
-        exempt
-          ? "bg-surface-container-highest font-semibold text-secondary"
-          : "bg-surface-container-highest text-on-surface-variant"
-      }`}
-    >
-      <span
-        className={`h-1.5 w-1.5 rounded-full ${exempt ? "bg-secondary" : "bg-error"}`}
-      />
-      {label}
-    </span>
   );
 }
 
@@ -619,14 +788,18 @@ function TableFooter({
   totalCount,
   investedTotal,
   netProjected,
+  className = "",
 }: {
   visibleCount: number;
   totalCount: number;
   investedTotal: number;
   netProjected: number;
+  className?: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-between gap-space-xs border-t border-surface-container-high/40 bg-surface-container-low px-space-md py-space-sm text-label-sm font-label-sm text-on-surface-variant sm:flex-row">
+    <div
+      className={`flex flex-col items-center justify-between gap-space-xs border-t border-surface-container-high/40 bg-surface-container-low px-space-md py-space-sm text-label-sm font-label-sm text-on-surface-variant sm:flex-row ${className}`}
+    >
       <div className="flex flex-wrap items-center gap-space-md">
         <span>
           Mostrando <strong className="text-on-surface">{visibleCount}</strong> de{" "}

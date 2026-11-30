@@ -17,6 +17,7 @@ import { TAX_EXEMPT_INCOME_TYPES } from "../../../types/incomeEvents";
 import type { PortfolioPosition } from "../../../types/portfolioApi";
 import type { OperationMode, TransactionListItem } from "../../../types/transactions";
 import { formatBrl } from "../../../utils/money";
+import { TAB_NAV_ACTIVE, TAB_NAV_INACTIVE } from "../../../utils/tabNavClasses";
 import { loadPortfolioPage } from "../../portfolio/portfolioSlice";
 import { FixedIncomeValuationFormFields } from "../components/FixedIncomeValuationFormFields";
 import { IncomeEventFormFields } from "../components/IncomeEventFormFields";
@@ -572,10 +573,10 @@ export function NewTransactionPage() {
                         type="button"
                         onClick={() => setAssetTypeFilter(item.id)}
                         className={[
-                          "shrink-0 rounded-md px-2.5 py-1 font-medium transition-colors",
+                          "shrink-0 rounded-md px-2.5 py-1",
                           active
-                            ? "bg-primary-container font-semibold text-on-primary shadow-sm"
-                            : "bg-surface-container-high text-on-surface-variant hover:bg-outline-variant/30 hover:text-on-surface",
+                            ? TAB_NAV_ACTIVE
+                            : `${TAB_NAV_INACTIVE} bg-surface-container-high hover:bg-surface-container-high`,
                         ].join(" ")}
                       >
                         {item.label}

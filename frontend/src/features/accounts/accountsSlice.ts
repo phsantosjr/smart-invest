@@ -6,6 +6,7 @@ import type {
   BrokerageAccount,
   BrokerageAccountWrite,
   Institution,
+  InstitutionWrite,
 } from "../../types/accounts";
 
 type RequestStatus = "idle" | "loading" | "failed";
@@ -46,6 +47,19 @@ export const createAccount = createAsyncThunk(
   async (body: BrokerageAccountWrite, { rejectWithValue }) => {
     try {
       return await accountsApi.createBrokerageAccount(body);
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error));
+    }
+  },
+);
+
+export const createInstitution = createAsyncThunk(
+  "accounts/createInstitution",
+  async (body: InstitutionWrite, { rejectWithValue, dispatch }) => {
+    try {
+      const created = await accountsApi.createInstitution(body);
+      await dispatch(loadAccountsPage());
+      return created;
     } catch (error) {
       return rejectWithValue(getErrorMessage(error));
     }
@@ -115,6 +129,22 @@ const accountsSlice = createSlice({
       .addCase(createAccount.rejected, (state, action) => {
         state.mutationStatus = "failed";
         state.error = (action.payload as string) ?? "Não foi possível cadastrar a conta.";
+      })
+      .addCase(createInstitution.pending, (state) => {
+        state.mutationStatus = "loading";
+        state.error = null;
+      })
+      .addCase(createInstitution.fulfilled, (state, action) => {
+        state.mutationStatus = "idle";
+        const sorted = [...state.institutions, action.payload].toSorted((a, b) =>
+          a.name.localeCompare(b.name, "pt-BR"),
+        );
+        state.institutions = sorted;
+      })
+      .addCase(createInstitution.rejected, (state, action) => {
+        state.mutationStatus = "failed";
+        state.error =
+          (action.payload as string) ?? "Não foi possível cadastrar a instituição.";
       })
       .addCase(updateAccount.pending, (state) => {
         state.mutationStatus = "loading";

@@ -15,6 +15,7 @@ import type { BrokerageAccount, Institution } from "../src/types/accounts";
 vi.mock("../src/services/accountsApi", () => ({
   fetchInstitutions: vi.fn(),
   fetchBrokerageAccounts: vi.fn(),
+  createInstitution: vi.fn(),
   createBrokerageAccount: vi.fn(),
   updateBrokerageAccount: vi.fn(),
   deleteBrokerageAccount: vi.fn(),
@@ -61,6 +62,7 @@ describe("AccountsPage", () => {
     store.dispatch(setAccessToken("test-token"));
     vi.mocked(accountsApi.fetchInstitutions).mockResolvedValue([inter, xp]);
     vi.mocked(accountsApi.fetchBrokerageAccounts).mockResolvedValue([]);
+    vi.mocked(accountsApi.createInstitution).mockReset();
     vi.mocked(accountsApi.createBrokerageAccount).mockReset();
     vi.mocked(accountsApi.updateBrokerageAccount).mockReset();
     vi.mocked(accountsApi.deleteBrokerageAccount).mockReset();
@@ -75,10 +77,13 @@ describe("AccountsPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Contas & Instituições" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Conectar Nova Instituição/i })).toBeTruthy();
+    expect(screen.getByLabelText(/Catálogo de instituições/i)).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText(/Catálogo de instituições/i), xp.id);
+    expect(screen.getByText(/XP Investimentos — Corretora/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Conectar nova conta/i })).toBeTruthy();
     expect(screen.getByText("Nenhuma conta cadastrada.")).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: /Conectar Nova Instituição/i }));
+    await user.click(screen.getByRole("button", { name: /Conectar nova conta/i }));
     await user.selectOptions(screen.getByLabelText("Instituição"), xp.id);
     await user.type(screen.getByLabelText("Número da conta"), "12345");
     await user.click(screen.getByRole("button", { name: "Cadastrar" }));
@@ -88,6 +93,50 @@ describe("AccountsPage", () => {
       institution_id: xp.id,
       account_number: "12345",
     });
+  });
+
+  it("creates an institution and opens the account form", async () => {
+    const user = userEvent.setup();
+    const nova: Institution = {
+      id: "inst-nova",
+      name: "Minha Corretora",
+      code: null,
+      institution_type: "BROKERAGE",
+    };
+    vi.mocked(accountsApi.createInstitution).mockResolvedValue(nova);
+
+    renderAccounts();
+    await screen.findByRole("heading", { name: "Contas & Instituições" });
+
+    await user.click(screen.getByRole("button", { name: /Cadastrar instituição/i }));
+    await user.type(screen.getByLabelText("Nome"), "Minha Corretora");
+    await user.click(screen.getByRole("button", { name: "Cadastrar" }));
+
+    expect(accountsApi.createInstitution).toHaveBeenCalledWith({
+      name: "Minha Corretora",
+      code: null,
+      institution_type: "BROKERAGE",
+    });
+    expect(await screen.findByRole("heading", { name: "Nova conta" })).toBeTruthy();
+  });
+
+  it("shows duplicate institution error from the API", async () => {
+    const user = userEvent.setup();
+    vi.mocked(accountsApi.createInstitution).mockRejectedValue({
+      response: { data: { detail: "Já existe uma instituição com este nome." } },
+      isAxiosError: true,
+    });
+
+    renderAccounts();
+    await screen.findByRole("heading", { name: "Contas & Instituições" });
+
+    await user.click(screen.getByRole("button", { name: /Cadastrar instituição/i }));
+    await user.type(screen.getByLabelText("Nome"), "XP Investimentos");
+    await user.click(screen.getByRole("button", { name: "Cadastrar" }));
+
+    expect(
+      await screen.findByText("Já existe uma instituição com este nome."),
+    ).toBeTruthy();
   });
 
   it("shows duplicate error from the API", async () => {
@@ -100,7 +149,7 @@ describe("AccountsPage", () => {
     renderAccounts();
     await screen.findByRole("heading", { name: "Contas & Instituições" });
 
-    await user.click(screen.getByRole("button", { name: /Conectar Nova Instituição/i }));
+    await user.click(screen.getByRole("button", { name: /Conectar nova conta/i }));
     await user.selectOptions(screen.getByLabelText("Instituição"), xp.id);
     await user.type(screen.getByLabelText("Número da conta"), "12345");
     await user.click(screen.getByRole("button", { name: "Cadastrar" }));

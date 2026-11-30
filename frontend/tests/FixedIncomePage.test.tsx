@@ -22,6 +22,8 @@ vi.mock("../src/services/accountsApi", () => ({
 
 vi.mock("../src/services/assetsApi", () => ({
   fetchAssets: vi.fn(),
+  fetchAsset: vi.fn(),
+  updateAsset: vi.fn(),
 }));
 
 vi.mock("../src/services/fixedIncomeValuationsApi", () => ({
@@ -99,8 +101,10 @@ describe("FixedIncomePage", () => {
         name: /Renda Fixa & Títulos Manuais/i,
       }),
     ).toBeTruthy();
-    expect(await screen.findByText("LCI BTG Pactual 92% CDI")).toBeTruthy();
-    expect(screen.getByText("BTG Pactual")).toBeTruthy();
-    expect(screen.getByText(/Isento de IR/i)).toBeTruthy();
+    const titles = await screen.findAllByText("LCI BTG Pactual 92% CDI");
+    expect(titles.length).toBeGreaterThan(0);
+    expect(screen.getAllByText("BTG Pactual").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Atualizar saldo" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Editar dados do título" }).length).toBeGreaterThan(0);
   });
 });

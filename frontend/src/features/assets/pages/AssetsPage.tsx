@@ -8,6 +8,7 @@ import {
   assetTypeLabel,
   buildAssetDetailRows,
 } from "../../transactions/utils/assetDisplay";
+import { TAB_NAV_ACTIVE, TAB_NAV_INACTIVE } from "../../../utils/tabNavClasses";
 import { AssetMarketPricePanel } from "../components/AssetMarketPricePanel";
 import {
   clearAssetsError,
@@ -324,10 +325,8 @@ function AssetsTableSection(props: {
                 type="button"
                 onClick={() => onFilter(tab.id)}
                 className={[
-                  "rounded px-space-sm py-1 text-[11px] font-semibold",
-                  tableFilter === tab.id
-                    ? "bg-primary-container text-on-primary-fixed"
-                    : "text-on-surface-variant hover:text-on-surface",
+                  "rounded px-space-sm py-1 text-[11px]",
+                  tableFilter === tab.id ? TAB_NAV_ACTIVE : TAB_NAV_INACTIVE,
                 ].join(" ")}
               >
                 {tab.label} ({filterCounts[tab.id === "all" ? "all" : tab.id] ?? 0})

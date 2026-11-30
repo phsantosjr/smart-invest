@@ -20,3 +20,9 @@ export type BrokerageAccountWrite = {
   institution_id: string;
   account_number: string;
 };
+
+export type InstitutionWrite = {
+  name: string;
+  code?: string | null;
+  institution_type: InstitutionType;
+};

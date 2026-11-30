@@ -24,12 +24,18 @@ export function AppSidebar() {
       }`}
     >
       <div className="flex flex-col">
-        <div className="flex h-16 items-center gap-space-sm px-space-lg">
+        <div
+          className={`flex shrink-0 items-center gap-space-sm ${
+            sidebarCollapsed
+              ? "h-[4.5rem] flex-col justify-center gap-0.5 px-1"
+              : "h-16 px-space-md pr-space-sm"
+          }`}
+        >
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-primary-container">
             <MaterialIcon name="pie_chart" size={20} className="text-primary" />
           </div>
           {!sidebarCollapsed ? (
-            <div className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 flex-1 flex-col">
               <span className="font-headline text-base font-semibold leading-none tracking-tight text-on-surface">
                 Portfólio
               </span>
@@ -38,6 +44,20 @@ export function AppSidebar() {
               </span>
             </div>
           ) : null}
+          <button
+            type="button"
+            aria-label={sidebarCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
+            title={sidebarCollapsed ? "Expandir menu" : "Recolher menu"}
+            onClick={() => dispatch(toggleSidebarCollapsed())}
+            className={`shrink-0 rounded p-space-xs text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface ${
+              sidebarCollapsed ? "" : "ml-auto"
+            }`}
+          >
+            <MaterialIcon
+              name={sidebarCollapsed ? "chevron_right" : "chevron_left"}
+              size={20}
+            />
+          </button>
         </div>
 
         <nav className="flex flex-col gap-space-xs px-space-md py-space-sm">
@@ -100,14 +120,6 @@ export function AppSidebar() {
             className="rounded p-space-xs transition-colors hover:bg-surface-container hover:text-on-surface"
           >
             <MaterialIcon name={themeMode === "dark" ? "light_mode" : "dark_mode"} size={18} />
-          </button>
-          <button
-            type="button"
-            aria-label={sidebarCollapsed ? "Expandir menu" : "Recolher menu"}
-            onClick={() => dispatch(toggleSidebarCollapsed())}
-            className="rounded p-space-xs transition-colors hover:bg-surface-container hover:text-on-surface"
-          >
-            <MaterialIcon name={sidebarCollapsed ? "last_page" : "first_page"} size={18} />
           </button>
           <button
             type="button"

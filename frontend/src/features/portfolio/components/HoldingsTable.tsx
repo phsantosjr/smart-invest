@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { SensitiveText } from "../../../components/SensitiveText";
 import type { HoldingRow } from "../../../types/portfolio";
 import { MaterialIcon } from "../../../components/MaterialIcon";
+import { TAB_NAV_ACTIVE, TAB_NAV_INACTIVE } from "../../../utils/tabNavClasses";
 import { UpdateMarketPriceModal } from "./UpdateMarketPriceModal";
 
 type HoldingsTableProps = {
@@ -216,10 +217,8 @@ function HoldingsToolbar({
               type="button"
               onClick={() => onFilter(item.id)}
               className={[
-                "shrink-0 rounded px-space-md py-1.5 text-xs font-semibold transition-colors",
-                isActive
-                  ? "bg-surface-container-high text-on-surface"
-                  : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
+                "shrink-0 rounded px-space-md py-1.5 text-xs",
+                isActive ? TAB_NAV_ACTIVE : TAB_NAV_INACTIVE,
               ].join(" ")}
             >
               {item.label} ({item.id === "all" ? count : count})

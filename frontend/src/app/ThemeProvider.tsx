@@ -1,6 +1,7 @@
 import { useLayoutEffect, type PropsWithChildren } from "react";
 
 import {
+  SIDEBAR_COLLAPSED_STORAGE_KEY,
   THEME_STORAGE_KEY,
   VALUES_HIDDEN_STORAGE_KEY,
   type ThemeMode,
@@ -14,6 +15,7 @@ function applyThemeClass(mode: ThemeMode) {
 export function ThemeProvider({ children }: PropsWithChildren) {
   const themeMode = useAppSelector((state) => state.ui.themeMode);
   const valuesHidden = useAppSelector((state) => state.ui.valuesHidden);
+  const sidebarCollapsed = useAppSelector((state) => state.ui.sidebarCollapsed);
 
   useLayoutEffect(() => {
     applyThemeClass(themeMode);
@@ -23,6 +25,10 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   useLayoutEffect(() => {
     localStorage.setItem(VALUES_HIDDEN_STORAGE_KEY, valuesHidden ? "1" : "0");
   }, [valuesHidden]);
+
+  useLayoutEffect(() => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, sidebarCollapsed ? "1" : "0");
+  }, [sidebarCollapsed]);
 
   return children;
 }

@@ -9,6 +9,7 @@ import type {
   ProjectionRunResponse,
 } from "../../../types/projection";
 import { formatBrl } from "../../../utils/money";
+import { TAB_NAV_ACTIVE, TAB_NAV_INACTIVE } from "../../../utils/tabNavClasses";
 import { ProjectionBarChart } from "../components/ProjectionBarChart";
 
 type ResultTab = "table" | "chart";
@@ -271,11 +272,7 @@ function TabBtn({
     <button
       type="button"
       onClick={onClick}
-      className={
-        active
-          ? "rounded-md bg-primary-container px-3 py-2 text-xs font-semibold text-on-primary"
-          : "rounded-md px-3 py-2 text-xs font-medium text-on-surface-variant hover:bg-surface-container-high"
-      }
+      className={`rounded-md px-3 py-2 text-xs ${active ? TAB_NAV_ACTIVE : TAB_NAV_INACTIVE}`}
     >
       {children}
     </button>

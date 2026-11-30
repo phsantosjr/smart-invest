@@ -4,6 +4,7 @@ import { useAppDispatch, useAppSelector } from "../../../app/hooks";
 import { SensitiveText } from "../../../components/SensitiveText";
 import type { PortfolioScopeId } from "../../../types/portfolio";
 import { MaterialIcon } from "../../../components/MaterialIcon";
+import { TAB_NAV_ACTIVE, TAB_NAV_INACTIVE } from "../../../utils/tabNavClasses";
 import { setPortfolioScope } from "../portfolioSlice";
 import { MarketQuoteSyncButton } from "./MarketQuoteSyncButton";
 
@@ -28,10 +29,8 @@ export function PortfolioScopeBar({ onQuotesSynced }: PortfolioScopeBarProps) {
               type="button"
               onClick={() => dispatch(setPortfolioScope(member.id as PortfolioScopeId))}
               className={[
-                "group flex shrink-0 items-center gap-space-sm rounded px-space-md py-1.5 text-xs font-semibold transition-all",
-                isActive
-                  ? "bg-surface-container-high text-on-surface"
-                  : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
+                "group flex shrink-0 items-center gap-space-sm rounded px-space-md py-1.5 text-xs transition-all",
+                isActive ? TAB_NAV_ACTIVE : TAB_NAV_INACTIVE,
               ].join(" ")}
             >
               {isConsolidated ? (

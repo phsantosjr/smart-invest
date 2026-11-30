@@ -2,20 +2,30 @@ import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "re
 
 import { useAppDispatch, useAppSelector } from "../../../app/hooks";
 import { MaterialIcon } from "../../../components/MaterialIcon";
+import { TAB_NAV_ACTIVE, TAB_NAV_INACTIVE } from "../../../utils/tabNavClasses";
 import { shortDisplayName, userInitials } from "../../../utils/userDisplay";
 import type { BrokerageAccount, InstitutionType } from "../../../types/accounts";
 import {
+  institutionMonogram,
+  institutionOptionLabel,
+  institutionTypeLabel,
   isBankInstitution,
   isBrokerageInstitution,
-  institutionMonogram,
 } from "../utils/institutionDisplay";
 import {
   clearAccountsError,
   createAccount,
+  createInstitution,
   deleteAccount,
   loadAccountsPage,
   updateAccount,
 } from "../accountsSlice";
+
+const INSTITUTION_TYPE_OPTIONS: { value: InstitutionType; label: string }[] = [
+  { value: "BROKERAGE", label: "Corretora" },
+  { value: "BANK", label: "Banco" },
+  { value: "BOTH", label: "Banco com corretora" },
+];
 
 type TableFilter = "all" | "brokerage" | "bank";
 
@@ -35,10 +45,15 @@ export function AccountsPage() {
   const [tableFilter, setTableFilter] = useState<TableFilter>("all");
   const [scopePill, setScopePill] = useState<"consolidated" | "self">("consolidated");
   const [showConnectForm, setShowConnectForm] = useState(false);
+  const [showInstitutionForm, setShowInstitutionForm] = useState(false);
   const [institutionId, setInstitutionId] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
+  const [institutionName, setInstitutionName] = useState("");
+  const [institutionCode, setInstitutionCode] = useState("");
+  const [institutionType, setInstitutionType] = useState<InstitutionType>("BROKERAGE");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [catalogInstitutionId, setCatalogInstitutionId] = useState("");
 
   const holderName = currentUser?.name ?? "—";
   const holderShort = currentUser ? shortDisplayName(currentUser.name) : "—";
@@ -65,6 +80,19 @@ export function AccountsPage() {
     return { all: accounts.length, brokerage, bank };
   }, [accounts]);
 
+  const filteredInstitutions = useMemo(() => {
+    return institutions.filter((institution) => {
+      const type = institution.institution_type;
+      if (tableFilter === "brokerage") {
+        return isBrokerageInstitution(type);
+      }
+      if (tableFilter === "bank") {
+        return isBankInstitution(type);
+      }
+      return true;
+    });
+  }, [institutions, tableFilter]);
+
   const filteredAccounts = useMemo(() => {
     return accounts.filter((account) => {
       const type = account.institution.institution_type;
@@ -78,12 +106,65 @@ export function AccountsPage() {
     });
   }, [accounts, tableFilter]);
 
+  const institutionFilterCounts = useMemo(() => {
+    const brokerage = institutions.filter((item) =>
+      isBrokerageInstitution(item.institution_type),
+    ).length;
+    const bank = institutions.filter((item) => isBankInstitution(item.institution_type)).length;
+    return { all: institutions.length, brokerage, bank };
+  }, [institutions]);
+
+  const catalogInstitution = useMemo(
+    () => institutions.find((item) => item.id === catalogInstitutionId),
+    [catalogInstitutionId, institutions],
+  );
+
   const openConnectForm = () => {
     setEditingId(null);
     setAccountNumber("");
     setPendingDeleteId(null);
+    setShowInstitutionForm(false);
     dispatch(clearAccountsError());
     setShowConnectForm(true);
+  };
+
+  const openInstitutionForm = () => {
+    setEditingId(null);
+    setInstitutionName("");
+    setInstitutionCode("");
+    setInstitutionType("BROKERAGE");
+    setShowConnectForm(false);
+    dispatch(clearAccountsError());
+    setShowInstitutionForm(true);
+  };
+
+  const onCancelInstitutionForm = () => {
+    setInstitutionName("");
+    setInstitutionCode("");
+    setShowInstitutionForm(false);
+    dispatch(clearAccountsError());
+  };
+
+  const onSubmitInstitution = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmedName = institutionName.trim();
+    if (!trimmedName) {
+      return;
+    }
+    const trimmedCode = institutionCode.trim();
+    void dispatch(
+      createInstitution({
+        name: trimmedName,
+        code: trimmedCode ? trimmedCode : null,
+        institution_type: institutionType,
+      }),
+    ).then((result) => {
+      if (createInstitution.fulfilled.match(result)) {
+        setInstitutionId(result.payload.id);
+        onCancelInstitutionForm();
+        setShowConnectForm(true);
+      }
+    });
   };
 
   const onSubmit = (event: FormEvent) => {
@@ -183,14 +264,93 @@ export function AccountsPage() {
 
           <button
             type="button"
+            onClick={openInstitutionForm}
+            className="flex items-center gap-space-xs rounded-lg border border-outline-variant/50 bg-surface-container px-space-md py-2 text-xs font-semibold text-on-surface shadow-sm transition-all hover:bg-surface-container-high"
+          >
+            <MaterialIcon name="apartment" size={18} />
+            <span>Cadastrar instituição</span>
+          </button>
+
+          <button
+            type="button"
             onClick={openConnectForm}
             className="flex items-center gap-space-xs rounded-lg bg-primary-container px-space-md py-2 text-xs font-semibold text-on-primary-fixed shadow-sm transition-all hover:opacity-90"
           >
             <MaterialIcon name="add" size={18} />
-            <span>Conectar Nova Instituição</span>
+            <span>Conectar nova conta</span>
           </button>
         </div>
       </section>
+
+      {showInstitutionForm ? (
+        <section className="mb-space-md rounded-lg bg-surface-container-low p-space-md shadow-sm">
+          <h2 className="font-headline text-base font-semibold text-on-surface">
+            Nova instituição
+          </h2>
+          <p className="mt-1 text-xs text-on-surface-variant">
+            O nome é único no sistema (não diferencia maiúsculas/minúsculas).
+          </p>
+          <form
+            className="mt-space-md grid gap-space-md lg:grid-cols-[2fr_1fr_1.5fr_auto]"
+            onSubmit={onSubmitInstitution}
+          >
+            <label htmlFor="institution-name" className="flex flex-col gap-space-xs text-xs">
+              <span className="font-semibold text-on-surface-variant">Nome</span>
+              <input
+                id="institution-name"
+                required
+                value={institutionName}
+                onChange={(event) => setInstitutionName(event.target.value)}
+                placeholder="Ex.: XP Investimentos"
+                className="rounded border border-outline-variant/40 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+              />
+            </label>
+            <label htmlFor="institution-code" className="flex flex-col gap-space-xs text-xs">
+              <span className="font-semibold text-on-surface-variant">Código (opcional)</span>
+              <input
+                id="institution-code"
+                value={institutionCode}
+                onChange={(event) => setInstitutionCode(event.target.value)}
+                placeholder="COMPE / ISPB"
+                className="rounded border border-outline-variant/40 bg-surface-container-lowest px-3 py-2 text-sm tabular-nums text-on-surface outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+              />
+            </label>
+            <label htmlFor="institution-type" className="flex flex-col gap-space-xs text-xs">
+              <span className="font-semibold text-on-surface-variant">Tipo</span>
+              <select
+                id="institution-type"
+                required
+                value={institutionType}
+                onChange={(event) => setInstitutionType(event.target.value as InstitutionType)}
+                className="rounded border border-outline-variant/40 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+              >
+                {INSTITUTION_TYPE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex items-end gap-space-sm">
+              <button
+                type="submit"
+                disabled={mutating || !institutionName.trim()}
+                className="rounded-lg bg-primary-container px-space-md py-2 text-xs font-semibold text-on-primary-fixed disabled:opacity-60"
+              >
+                {mutating ? "..." : "Cadastrar"}
+              </button>
+              <button
+                type="button"
+                onClick={onCancelInstitutionForm}
+                className="rounded-lg px-3 py-2 text-xs text-on-surface-variant hover:bg-surface-container"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+          {error ? <p className="mt-space-md text-xs text-error">{error}</p> : null}
+        </section>
+      ) : null}
 
       {showConnectForm ? (
         <section className="mb-space-md rounded-lg bg-surface-container-low p-space-md shadow-sm">
@@ -211,14 +371,23 @@ export function AccountsPage() {
                 className="rounded border border-outline-variant/40 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
               >
                 {institutions.length === 0 ? (
-                  <option value="">Nenhuma instituição</option>
+                  <option value="">Nenhuma instituição cadastrada</option>
                 ) : null}
                 {institutions.map((institution) => (
                   <option key={institution.id} value={institution.id}>
-                    {institution.name}
+                    {institutionOptionLabel(institution)}
                   </option>
                 ))}
               </select>
+              {institutions.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={openInstitutionForm}
+                  className="mt-1 text-left text-[11px] font-semibold text-secondary hover:underline"
+                >
+                  Cadastrar a primeira instituição
+                </button>
+              ) : null}
             </label>
             <label htmlFor="account-number" className="flex flex-col gap-space-xs text-xs">
               <span className="font-semibold text-on-surface-variant">Número da conta</span>
@@ -254,7 +423,8 @@ export function AccountsPage() {
       <div className="mb-space-md flex flex-col justify-between gap-space-sm rounded-lg bg-surface-container-low p-space-sm shadow-sm sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-space-xs">
           {FILTER_TABS.map((tab) => {
-            const count = filterCounts[tab.id];
+            const accountCount = filterCounts[tab.id];
+            const institutionCount = institutionFilterCounts[tab.id];
             const isActive = tableFilter === tab.id;
             return (
               <button
@@ -262,20 +432,69 @@ export function AccountsPage() {
                 type="button"
                 onClick={() => setTableFilter(tab.id)}
                 className={[
-                  "rounded px-space-sm py-1 text-[11px] font-semibold tracking-wide transition-all",
-                  isActive
-                    ? "bg-primary-container text-on-primary-fixed"
-                    : "text-on-surface-variant hover:text-on-surface",
+                  "rounded px-space-sm py-1 text-[11px] tracking-wide",
+                  isActive ? TAB_NAV_ACTIVE : TAB_NAV_INACTIVE,
                 ].join(" ")}
               >
-                {tab.label} ({count})
+                {tab.label} · {institutionCount} inst. / {accountCount} contas
               </button>
             );
           })}
         </div>
         <p className="px-space-sm text-[11px] text-on-surface-variant tabular-nums">
-          Custódia manual · cadastro por conta
+          Filtro do catálogo e das contas
         </p>
+      </div>
+
+      <section className="mb-space-md rounded-lg bg-surface-container-low p-space-md shadow-sm">
+        <label htmlFor="institution-catalog" className="flex flex-col gap-space-xs text-xs">
+          <span className="font-semibold text-on-surface-variant">
+            Catálogo de instituições
+            <span className="ml-1 font-normal tabular-nums">({institutions.length})</span>
+          </span>
+          {listStatus === "loading" && institutions.length === 0 ? (
+            <p className="text-sm text-on-surface-variant">Carregando...</p>
+          ) : (
+            <select
+              id="institution-catalog"
+              value={catalogInstitutionId}
+              onChange={(event) => setCatalogInstitutionId(event.target.value)}
+              className="rounded border border-outline-variant/40 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+            >
+              <option value="">
+                {institutions.length === 0
+                  ? "Nenhuma instituição — cadastre acima"
+                  : filteredInstitutions.length === 0
+                    ? "Nenhuma instituição neste filtro"
+                    : "Selecione uma instituição"}
+              </option>
+              {filteredInstitutions.map((institution) => (
+                <option key={institution.id} value={institution.id}>
+                  {institutionOptionLabel(institution)}
+                </option>
+              ))}
+            </select>
+          )}
+        </label>
+        {catalogInstitution ? (
+          <p className="mt-space-sm text-[11px] text-on-surface-variant">
+            {institutionTypeLabel(catalogInstitution.institution_type)}
+            {catalogInstitution.code ? ` · Código ${catalogInstitution.code}` : ""}
+          </p>
+        ) : institutions.length === 0 ? (
+          <p className="mt-space-sm text-[11px] text-on-surface-variant">
+            Use “Cadastrar instituição” para incluir no catálogo.
+          </p>
+        ) : null}
+      </section>
+
+      <div className="mb-space-sm px-space-xs">
+        <h2 className="font-headline text-sm font-semibold text-on-surface">
+          Contas conectadas
+          <span className="ml-2 text-xs font-normal tabular-nums text-on-surface-variant">
+            ({accounts.length})
+          </span>
+        </h2>
       </div>
 
       <div className="overflow-x-auto rounded-lg bg-surface-container-low shadow-sm">

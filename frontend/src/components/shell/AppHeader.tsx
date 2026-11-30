@@ -15,7 +15,7 @@ export function AppHeader({ breadcrumb, sidebarCollapsed }: AppHeaderProps) {
 
   return (
     <header
-      className={`fixed top-0 z-40 flex h-16 items-center justify-between bg-surface/90 px-space-lg backdrop-blur-xl ${
+      className={`fixed top-0 z-40 flex h-16 items-center justify-between bg-surface/90 px-space-lg backdrop-blur-xl transition-[left] duration-200 ease-in-out ${
         sidebarCollapsed ? "left-16 right-0" : "left-64 right-0"
       }`}
     >
