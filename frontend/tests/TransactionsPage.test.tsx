@@ -19,6 +19,7 @@ vi.mock("../src/services/accountsApi", () => ({
 
 vi.mock("../src/services/incomeEventsApi", () => ({
   fetchIncomeEvents: vi.fn(),
+  updateIncomeEvent: vi.fn(),
 }));
 
 vi.mock("../src/services/portfolioApi", () => ({
@@ -28,6 +29,7 @@ vi.mock("../src/services/portfolioApi", () => ({
 vi.mock("../src/services/transactionsApi", () => ({
   fetchTransactions: vi.fn(),
   createTransaction: vi.fn(),
+  updateTransaction: vi.fn(),
   DEFAULT_TRANSACTION_PAGE_SIZE: 20,
 }));
 
@@ -138,6 +140,72 @@ describe("TransactionsPage", () => {
         }),
       );
     });
+  });
+
+  it("opens income edit drawer when clicking an income row", async () => {
+    vi.mocked(incomeEventsApi.fetchIncomeEvents).mockResolvedValue({
+      items: [
+        {
+          id: "inc-1",
+          brokerage_account_id: "acc-1",
+          asset_id: "asset-1",
+          income_type: "DIVIDEND",
+          gross_amount: "50",
+          tax_withheld: "0",
+          net_amount: "50",
+          payment_date: "2026-03-15",
+          ex_date: null,
+          created_at: "2026-03-15T12:00:00Z",
+        },
+      ],
+      total_net_amount: "50",
+    });
+    vi.mocked(transactionsApi.fetchTransactions).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 20,
+    });
+
+    render(
+      <Provider store={store}>
+        <ThemeProvider>
+          <MemoryRouter>
+            <TransactionsPage />
+          </MemoryRouter>
+        </ThemeProvider>
+      </Provider>,
+    );
+
+    await screen.findByRole("heading", { name: "Proventos" });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Editar provento PETR4, Dividendos em/i }),
+    );
+
+    expect(screen.getByRole("heading", { name: "Editar provento" })).toBeTruthy();
+    expect(screen.getByDisplayValue("50")).toBeTruthy();
+  });
+
+  it("opens edit drawer when clicking a transaction row", async () => {
+    render(
+      <Provider store={store}>
+        <ThemeProvider>
+          <MemoryRouter>
+            <TransactionsPage />
+          </MemoryRouter>
+        </ThemeProvider>
+      </Provider>,
+    );
+
+    await screen.findByText("PETR4");
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Editar lançamento PETR4, Compra em/i,
+      }),
+    );
+
+    expect(screen.getByRole("heading", { name: "Editar lançamento" })).toBeTruthy();
+    expect(screen.getByDisplayValue("10")).toBeTruthy();
   });
 
   it("sends date range params when filtering", async () => {

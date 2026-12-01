@@ -50,6 +50,24 @@ async def test_create_fii_yield_income_event(
     body = response.json()
     assert body["income_type"] == "FII_YIELD"
     assert body["net_amount"] == "120.5000"
+    event_id = body["id"]
+
+    updated = await client.patch(
+        f"/api/v1/income-events/{event_id}",
+        headers=headers,
+        json={
+            "brokerage_account_id": str(account.id),
+            "asset_id": str(asset.id),
+            "income_type": "FII_YIELD",
+            "gross_amount": "150.00",
+            "tax_withheld": "0.00",
+            "net_amount": "150.00",
+            "payment_date": "2026-11-20",
+        },
+    )
+    assert updated.status_code == 200
+    assert updated.json()["gross_amount"] == "150.0000"
+    assert updated.json()["payment_date"] == "2026-11-20"
 
     portfolio = await client.get("/api/v1/portfolio", headers=headers)
     assert portfolio.status_code == 200

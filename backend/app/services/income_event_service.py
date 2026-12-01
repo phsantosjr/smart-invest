@@ -21,6 +21,7 @@ from app.schemas.income_event import (
     IncomeEventCreate,
     IncomeEventListResponse,
     IncomeEventRead,
+    IncomeEventUpdate,
     IncomeMonthlyResponse,
     IncomeMonthlyRow,
     ReinvestmentAnalysisResponse,
@@ -367,6 +368,7 @@ async def _find_duplicate_income_event(
     payment_date: date,
     income_type: str,
     gross_amount: Decimal,
+    exclude_event_id: UUID | None = None,
 ) -> bool:
     """Same asset, payment date, income type and gross amount for this user."""
     stmt = (
@@ -384,6 +386,8 @@ async def _find_duplicate_income_event(
         )
         .limit(1)
     )
+    if exclude_event_id is not None:
+        stmt = stmt.where(AssetIncomeEvent.id != exclude_event_id)
     existing_id = await session.scalar(stmt)
     return existing_id is not None
 
@@ -422,6 +426,53 @@ async def create_income_event(
         payment_date=normalized.payment_date,
     )
     session.add(record)
+    await session.commit()
+    await session.refresh(record)
+    return record
+
+
+async def update_income_event(
+    session: AsyncSession,
+    current_user: User,
+    event_id: UUID,
+    body: IncomeEventUpdate,
+) -> AssetIncomeEvent:
+    record = await session.get(AssetIncomeEvent, event_id)
+    if record is None:
+        raise DomainError("Provento não encontrado.", 404)
+
+    account = await session.get(BrokerageAccount, record.brokerage_account_id)
+    if account is None or account.user_id != current_user.id:
+        raise DomainError("Provento não encontrado.", 404)
+
+    await _get_owned_account(session, body.brokerage_account_id, current_user.id)
+    asset = await _get_asset_or_raise(session, body.asset_id)
+    normalized = _normalize_create(body)
+    _validate_income_type_for_asset(asset, normalized.income_type)
+
+    if await _find_duplicate_income_event(
+        session,
+        current_user.id,
+        asset_id=normalized.asset_id,
+        payment_date=normalized.payment_date,
+        income_type=normalized.income_type,
+        gross_amount=normalized.gross_amount,
+        exclude_event_id=event_id,
+    ):
+        raise DomainError(
+            "Já existe um provento com o mesmo ativo, data de pagamento, valor e tipo.",
+            409,
+        )
+
+    record.brokerage_account_id = normalized.brokerage_account_id
+    record.asset_id = normalized.asset_id
+    record.income_type = normalized.income_type
+    record.gross_amount = normalized.gross_amount
+    record.tax_withheld = normalized.tax_withheld
+    record.net_amount = normalized.net_amount
+    record.ex_date = normalized.ex_date
+    record.payment_date = normalized.payment_date
+
     await session.commit()
     await session.refresh(record)
     return record

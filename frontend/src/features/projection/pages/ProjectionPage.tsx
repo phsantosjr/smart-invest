@@ -8,6 +8,7 @@ import type {
   ProjectionGroupBy,
   ProjectionRunResponse,
 } from "../../../types/projection";
+import { createBrlInputHandler, formatBrlPayload } from "../../../utils/brlInput";
 import { formatBrl } from "../../../utils/money";
 import { TAB_NAV_ACTIVE, TAB_NAV_INACTIVE } from "../../../utils/tabNavClasses";
 import { ProjectionBarChart } from "../components/ProjectionBarChart";
@@ -42,10 +43,9 @@ export function ProjectionPage() {
     setLoading(true);
     setError(null);
     try {
-      const contribution = monthlyContribution.replace(",", ".").trim();
       const data = await runProjection({
         asset_scope: assetScope,
-        monthly_contribution: contribution,
+        monthly_contribution: formatBrlPayload(monthlyContribution),
         horizon_years: horizonYears,
         group_by: groupBy,
         allocate_contribution_by_last_dividend: byDividendWeight,
@@ -94,7 +94,7 @@ export function ProjectionPage() {
               inputMode="decimal"
               className="rounded-lg border border-outline-variant/40 bg-surface px-3 py-2 text-sm tabular-nums"
               value={monthlyContribution}
-              onChange={(e) => setMonthlyContribution(e.target.value)}
+              onChange={createBrlInputHandler(setMonthlyContribution)}
             />
           </label>
 

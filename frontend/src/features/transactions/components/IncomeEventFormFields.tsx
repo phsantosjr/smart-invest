@@ -1,3 +1,4 @@
+import { BrlTextField } from "../../../components/BrlTextField";
 import { MaterialIcon } from "../../../components/MaterialIcon";
 import { TextField } from "../../../components/TextField";
 import {
@@ -100,21 +101,19 @@ export function IncomeEventFormFields({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <TextField
+        <BrlTextField
           id="gross-amount"
           label="Valor bruto (R$)"
-          inputMode="decimal"
           value={grossAmount}
-          onChange={(e) => onGrossAmountChange(e.target.value)}
+          onBrlChange={onGrossAmountChange}
           className={`${INPUT_CLASS} font-mono-financial font-bold`}
           required
         />
-        <TextField
+        <BrlTextField
           id="tax-withheld"
           label="IR retido (R$)"
-          inputMode="decimal"
           value={taxExempt ? "0" : taxWithheld}
-          onChange={(e) => onTaxWithheldChange(e.target.value)}
+          onBrlChange={onTaxWithheldChange}
           className={`${INPUT_CLASS} font-mono-financial`}
           disabled={taxExempt}
           required={!taxExempt}

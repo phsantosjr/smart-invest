@@ -18,7 +18,7 @@ INCOME_TYPES_BY_ASSET_TYPE: dict[str, frozenset[str]] = {
 }
 
 
-class IncomeEventCreate(BaseModel):
+class _IncomeEventWriteBase(BaseModel):
     brokerage_account_id: UUID
     asset_id: UUID
     income_type: IncomeTypeLiteral
@@ -29,7 +29,7 @@ class IncomeEventCreate(BaseModel):
     payment_date: date
 
     @model_validator(mode="after")
-    def validate_amounts(self) -> "IncomeEventCreate":
+    def validate_amounts(self) -> "_IncomeEventWriteBase":
         expected_net = self.gross_amount - self.tax_withheld
         if self.net_amount != expected_net:
             raise ValueError(
@@ -40,6 +40,14 @@ class IncomeEventCreate(BaseModel):
                 "DIVIDEND, STOCK_YIELD e FII_YIELD não possuem retenção de IR na fonte para PF.",
             )
         return self
+
+
+class IncomeEventCreate(_IncomeEventWriteBase):
+    pass
+
+
+class IncomeEventUpdate(_IncomeEventWriteBase):
+    pass
 
 
 class IncomeEventRead(BaseModel):

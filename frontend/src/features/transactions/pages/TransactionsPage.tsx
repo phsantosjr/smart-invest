@@ -16,6 +16,8 @@ import { INCOME_TYPE_LABEL } from "../../../types/incomeEvents";
 import type { TransactionListItem } from "../../../types/transactions";
 import { formatBrl, formatQuantity, formatUnitPrice } from "../../../utils/money";
 import { formatIsoDate } from "../utils/assetDisplay";
+import { EditIncomeEventDrawer } from "../components/EditIncomeEventDrawer";
+import { EditTransactionDrawer } from "../components/EditTransactionDrawer";
 import {
   TRANSACTION_DATE_RANGE_PRESETS,
   dateRangeForPreset,
@@ -48,6 +50,24 @@ export function TransactionsPage() {
   const [successHint, setSuccessHint] = useState<string | null>(
     incomeSaved ? "Provento registrado com sucesso." : null,
   );
+  const [editRow, setEditRow] = useState<TransactionListItem | null>(null);
+  const [editIncomeRow, setEditIncomeRow] = useState<IncomeEvent | null>(null);
+  const [listVersion, setListVersion] = useState(0);
+
+  function openTransactionEdit(row: TransactionListItem) {
+    setEditIncomeRow(null);
+    setEditRow(row);
+  }
+
+  function openIncomeEdit(row: IncomeEvent) {
+    setEditRow(null);
+    setEditIncomeRow(row);
+  }
+
+  function closeEditPanels() {
+    setEditRow(null);
+    setEditIncomeRow(null);
+  }
 
   useEffect(() => {
     let active = true;
@@ -120,7 +140,7 @@ export function TransactionsPage() {
     return () => {
       active = false;
     };
-  }, [accountFilter, dateRangeInvalid, endDate, page, startDate]);
+  }, [accountFilter, dateRangeInvalid, endDate, listVersion, page, startDate]);
 
   useEffect(() => {
     if (!incomeSaved) {
@@ -292,7 +312,21 @@ export function TransactionsPage() {
               </thead>
               <tbody className="divide-y divide-outline-variant/10 text-on-surface">
                 {items.map((row) => (
-                  <tr key={row.id} className="hover:bg-surface-container/50">
+                  <tr
+                    key={row.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Editar lançamento ${row.asset.ticker ?? row.asset.name}, ${operationLabel(row.transaction_type)} em ${formatDisplayDate(row.transaction_date)}`}
+                    title="Clique para editar"
+                    onClick={() => openTransactionEdit(row)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openTransactionEdit(row);
+                      }
+                    }}
+                    className="cursor-pointer hover:bg-surface-container/50 focus:bg-surface-container/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60"
+                  >
                     <td className="px-2 py-2.5 tabular-nums">
                       {formatDisplayDate(row.transaction_date)}
                     </td>
@@ -364,7 +398,21 @@ export function TransactionsPage() {
                   const asset = assetById.get(row.asset_id);
                   const incomeType = row.income_type as IncomeType;
                   return (
-                    <tr key={row.id} className="hover:bg-surface-container/50">
+                    <tr
+                      key={row.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Editar provento ${asset?.ticker ?? asset?.name ?? "ativo"}, ${INCOME_TYPE_LABEL[incomeType] ?? row.income_type} em ${formatDisplayDate(row.payment_date)}`}
+                      title="Clique para editar"
+                      onClick={() => openIncomeEdit(row)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          openIncomeEdit(row);
+                        }
+                      }}
+                      className="cursor-pointer hover:bg-surface-container/50 focus:bg-surface-container/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60"
+                    >
                       <td className="px-2 py-2.5 tabular-nums">
                         {formatDisplayDate(row.payment_date)}
                       </td>
@@ -397,6 +445,37 @@ export function TransactionsPage() {
           </div>
         ) : null}
       </section>
+
+      <EditTransactionDrawer
+        row={editRow}
+        open={editRow != null}
+        accounts={accounts}
+        assets={assets}
+        onClose={closeEditPanels}
+        onSaved={() => {
+          setListVersion((version) => version + 1);
+          setSuccessHint("Lançamento atualizado com sucesso.");
+        }}
+      />
+      <EditIncomeEventDrawer
+        row={editIncomeRow}
+        open={editIncomeRow != null}
+        accounts={accounts}
+        assets={assets}
+        onClose={closeEditPanels}
+        onSaved={() => {
+          setListVersion((version) => version + 1);
+          setSuccessHint("Provento atualizado com sucesso.");
+        }}
+      />
+      {editRow || editIncomeRow ? (
+        <button
+          type="button"
+          aria-label="Fechar painel"
+          className="fixed inset-0 z-40 bg-black/40"
+          onClick={closeEditPanels}
+        />
+      ) : null}
     </div>
   );
 }

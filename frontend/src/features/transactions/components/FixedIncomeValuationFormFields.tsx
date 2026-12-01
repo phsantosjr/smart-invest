@@ -1,3 +1,4 @@
+import { BrlTextField } from "../../../components/BrlTextField";
 import { MaterialIcon } from "../../../components/MaterialIcon";
 import { TextField } from "../../../components/TextField";
 
@@ -49,12 +50,11 @@ export function FixedIncomeValuationFormFields({
           className={INPUT_CLASS}
           required
         />
-        <TextField
+        <BrlTextField
           id="applied-value"
           label="Valor aplicado (R$)"
-          inputMode="decimal"
           value={appliedValue}
-          onChange={(e) => onAppliedValueChange(e.target.value)}
+          onBrlChange={onAppliedValueChange}
           className={`${INPUT_CLASS} font-mono-financial`}
           placeholder="0,00"
           required={!appliedValueLocked}
@@ -65,12 +65,11 @@ export function FixedIncomeValuationFormFields({
               : undefined
           }
         />
-        <TextField
+        <BrlTextField
           id="current-value"
           label="Saldo bruto (R$)"
-          inputMode="decimal"
           value={currentValue}
-          onChange={(e) => onCurrentValueChange(e.target.value)}
+          onBrlChange={onCurrentValueChange}
           className={`${INPUT_CLASS} font-mono-financial font-bold`}
           placeholder="0,00"
           required

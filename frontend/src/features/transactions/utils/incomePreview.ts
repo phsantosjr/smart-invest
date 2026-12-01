@@ -3,16 +3,8 @@ import {
   TAX_EXEMPT_INCOME_TYPES,
   type IncomeType,
 } from "../../../types/incomeEvents";
+import { parseBrlInput } from "../../../utils/brlInput";
 import { formatBrl } from "../../../utils/money";
-
-function parseMoney(value: string): number | null {
-  const normalized = value.replace(",", ".").trim();
-  if (!normalized) {
-    return null;
-  }
-  const parsed = Number(normalized);
-  return Number.isFinite(parsed) ? parsed : null;
-}
 
 export function suggestedIncomeType(assetType: string): IncomeType {
   if (assetType === "FII") {
@@ -29,11 +21,11 @@ export function computeIncomeNetPreview(
   grossAmount: string,
   taxWithheld: string,
 ): { net: number | null; label: string } {
-  const gross = parseMoney(grossAmount);
+  const gross = parseBrlInput(grossAmount);
   if (gross === null) {
     return { net: null, label: "—" };
   }
-  const tax = TAX_EXEMPT_INCOME_TYPES.has(incomeType) ? 0 : (parseMoney(taxWithheld) ?? 0);
+  const tax = TAX_EXEMPT_INCOME_TYPES.has(incomeType) ? 0 : (parseBrlInput(taxWithheld) ?? 0);
   const net = gross - tax;
   return {
     net,

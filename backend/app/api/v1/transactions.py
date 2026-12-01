@@ -10,8 +10,10 @@ from app.dependencies.auth import get_current_user
 from app.models.user import User
 from app.schemas.transaction import (
     TransactionCreate,
+    TransactionListItem,
     TransactionListResponse,
     TransactionRead,
+    TransactionUpdate,
 )
 from app.services import transaction_service
 from app.services.errors import DomainError
@@ -66,3 +68,21 @@ async def create_transaction(
     except DomainError as exc:
         _raise_domain(exc)
     return TransactionRead.model_validate(transaction)
+
+
+@router.patch("/{transaction_id}", response_model=TransactionListItem)
+async def update_transaction(
+    transaction_id: UUID,
+    body: TransactionUpdate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> TransactionListItem:
+    try:
+        return await transaction_service.update_transaction(
+            session,
+            current_user.id,
+            transaction_id,
+            body,
+        )
+    except DomainError as exc:
+        _raise_domain(exc)

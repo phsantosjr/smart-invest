@@ -1,10 +1,12 @@
 import { FormEvent, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { BrlTextField } from "../../../components/BrlTextField";
 import { TextField } from "../../../components/TextField";
 import { MaterialIcon } from "../../../components/MaterialIcon";
 import { createMarketPrice } from "../../../services/marketPricesApi";
 import { getErrorMessage } from "../../../services/api";
+import { formatBrlPayload, parseBrlInput } from "../../../utils/brlInput";
 import type { HoldingRow } from "../../../types/portfolio";
 
 type UpdateMarketPriceModalProps = {
@@ -52,8 +54,8 @@ export function UpdateMarketPriceModal({
     if (!holding) {
       return;
     }
-    const normalized = price.replace(",", ".").trim();
-    if (!normalized || Number(normalized) <= 0) {
+    const parsed = parseBrlInput(price);
+    if (parsed === null || parsed <= 0) {
       setError("Informe um preço maior que zero.");
       return;
     }
@@ -63,7 +65,7 @@ export function UpdateMarketPriceModal({
     try {
       await createMarketPrice({
         asset_id: holding.assetId,
-        price: normalized,
+        price: formatBrlPayload(price),
         quoted_at: datetimeLocalToIso(quotedAtLocal),
       });
       onSaved();
@@ -114,12 +116,11 @@ export function UpdateMarketPriceModal({
             value={`${holding.ticker} — ${holding.name}`}
             readOnly
           />
-          <TextField
+          <BrlTextField
             id={`${formId}-price`}
             label="Preço Atual (R$)"
-            inputMode="decimal"
             value={price}
-            onChange={(e) => setPrice(e.target.value)}
+            onBrlChange={setPrice}
             placeholder="0,00"
             required
           />

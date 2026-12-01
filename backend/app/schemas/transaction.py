@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 TransactionType = Literal["BUY", "SELL"]
 
 
-class TransactionCreate(BaseModel):
+class _TransactionWriteBase(BaseModel):
     brokerage_account_id: UUID
     asset_id: UUID
     transaction_type: TransactionType
@@ -23,6 +23,14 @@ class TransactionCreate(BaseModel):
         if isinstance(value, Decimal):
             return value
         return Decimal(str(value))
+
+
+class TransactionCreate(_TransactionWriteBase):
+    pass
+
+
+class TransactionUpdate(_TransactionWriteBase):
+    pass
 
 
 class TransactionRead(BaseModel):

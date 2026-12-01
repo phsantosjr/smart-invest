@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { MaterialIcon } from "../../../components/MaterialIcon";
 import { getErrorMessage } from "../../../services/api";
 import { createFixedIncomeValuation } from "../../../services/fixedIncomeValuationsApi";
+import { createBrlInputHandler, formatBrlPayload, parseBrlInput } from "../../../utils/brlInput";
 import { formatBrl } from "../../../utils/money";
 import type { FixedIncomeRow } from "../utils/mapFixedIncomeView";
 import { estimateNetBalance } from "../utils/fixedIncomeDisplay";
@@ -41,11 +42,7 @@ export function UpdateBalanceDrawer({
     setError(null);
   }, [open, row]);
 
-  const parsedBalance = useMemo(() => {
-    const normalized = balance.replace(",", ".").trim();
-    const numeric = Number(normalized);
-    return Number.isFinite(numeric) ? numeric : NaN;
-  }, [balance]);
+  const parsedBalance = useMemo(() => parseBrlInput(balance) ?? NaN, [balance]);
 
   const netPreview = useMemo(() => {
     if (!row || !Number.isFinite(parsedBalance)) {
@@ -67,8 +64,8 @@ export function UpdateBalanceDrawer({
       await createFixedIncomeValuation({
         brokerage_account_id: row.brokerageAccountId,
         asset_id: row.assetId,
-        applied_value: row.investedAmount.toFixed(4),
-        current_value: parsedBalance.toFixed(4),
+        applied_value: row.investedAmount.toFixed(2),
+        current_value: formatBrlPayload(balance),
         valuation_date: valuationDate,
       });
       onSaved();
@@ -107,7 +104,7 @@ export function UpdateBalanceDrawer({
                 type="text"
                 inputMode="decimal"
                 value={balance}
-                onChange={(event) => setBalance(event.target.value)}
+                onChange={createBrlInputHandler(setBalance)}
                 className="h-10 w-full rounded bg-surface-container pl-10 pr-3 font-mono-financial text-sm tabular-nums text-on-surface focus:bg-surface-bright focus:outline-none"
                 placeholder="0,00"
               />

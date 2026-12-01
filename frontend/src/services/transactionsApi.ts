@@ -1,5 +1,6 @@
 import type {
   Transaction,
+  TransactionListItem,
   TransactionListResponse,
   FetchTransactionsParams,
   TransactionWrite,
@@ -27,5 +28,13 @@ export async function fetchTransactions(
 
 export async function createTransaction(body: TransactionWrite): Promise<Transaction> {
   const { data } = await api.post<Transaction>("/transactions", body);
+  return data;
+}
+
+export async function updateTransaction(
+  transactionId: string,
+  body: TransactionWrite,
+): Promise<TransactionListItem> {
+  const { data } = await api.patch<TransactionListItem>(`/transactions/${transactionId}`, body);
   return data;
 }

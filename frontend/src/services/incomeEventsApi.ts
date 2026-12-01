@@ -11,6 +11,14 @@ export async function createIncomeEvent(payload: IncomeEventWrite): Promise<Inco
   return data;
 }
 
+export async function updateIncomeEvent(
+  eventId: string,
+  payload: IncomeEventWrite,
+): Promise<IncomeEvent> {
+  const { data } = await api.patch<IncomeEvent>(`/income-events/${eventId}`, payload);
+  return data;
+}
+
 export async function fetchIncomeSummaryByAsset(params?: {
   scope?: "self" | "household";
 }): Promise<IncomeAssetSummaryResponse> {

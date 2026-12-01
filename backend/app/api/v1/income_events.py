@@ -13,6 +13,7 @@ from app.schemas.income_event import (
     IncomeEventCreate,
     IncomeEventListResponse,
     IncomeEventRead,
+    IncomeEventUpdate,
     IncomeMonthlyResponse,
     ReinvestmentAnalysisResponse,
 )
@@ -129,6 +130,25 @@ async def summarize_income_by_asset(
         )
     except DomainError as exc:
         _raise_domain(exc)
+
+
+@router.patch("/{event_id}", response_model=IncomeEventRead)
+async def update_income_event(
+    event_id: UUID,
+    body: IncomeEventUpdate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> IncomeEventRead:
+    try:
+        record = await income_event_service.update_income_event(
+            session,
+            current_user,
+            event_id,
+            body,
+        )
+    except DomainError as exc:
+        _raise_domain(exc)
+    return IncomeEventRead.model_validate(record)
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)

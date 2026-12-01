@@ -125,7 +125,7 @@ describe("NewTransactionPage", () => {
       expect.objectContaining({
         transaction_type: "BUY",
         quantity: "10",
-        unit_price: "30",
+        unit_price: "30.00",
       }),
     );
   });

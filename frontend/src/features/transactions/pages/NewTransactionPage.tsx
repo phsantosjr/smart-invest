@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useAppDispatch, useAppSelector } from "../../../app/hooks";
+import { BrlTextField } from "../../../components/BrlTextField";
 import { MaterialIcon } from "../../../components/MaterialIcon";
 import { TextField } from "../../../components/TextField";
 import { getErrorMessage } from "../../../services/api";
@@ -16,6 +17,7 @@ import type { IncomeType } from "../../../types/incomeEvents";
 import { TAX_EXEMPT_INCOME_TYPES } from "../../../types/incomeEvents";
 import type { PortfolioPosition } from "../../../types/portfolioApi";
 import type { OperationMode, TransactionListItem } from "../../../types/transactions";
+import { formatBrlPayload, parseBrlInput } from "../../../utils/brlInput";
 import { formatBrl } from "../../../utils/money";
 import { TAB_NAV_ACTIVE, TAB_NAV_INACTIVE } from "../../../utils/tabNavClasses";
 import { loadPortfolioPage } from "../../portfolio/portfolioSlice";
@@ -213,8 +215,8 @@ export function NewTransactionPage() {
 
   const totalPreview = useMemo(() => {
     if (operationMode === "FIXED_INCOME") {
-      const parsed = Number(currentValue.replace(",", ".").trim());
-      return Number.isFinite(parsed) && parsed > 0 ? formatBrl(parsed) : null;
+      const parsed = parseBrlInput(currentValue);
+      return parsed !== null && parsed > 0 ? formatBrl(parsed) : null;
     }
     if (operationMode === "INCOME") {
       return incomePreview.net != null ? formatBrl(incomePreview.net) : null;
@@ -300,11 +302,6 @@ export function NewTransactionPage() {
     }
   }, [operationMode, positionForAsset]);
 
-  const formatMoneyPayload = (raw: string): string => {
-    const parsed = Number(raw.replace(",", ".").trim());
-    return parsed.toFixed(4);
-  };
-
   const persistTransaction = async (stayOnPage: boolean) => {
     if (!brokerageAccountId || !assetId || !quantity.trim() || !unitPrice.trim()) {
       setError("Preencha conta, ativo, quantidade e preço.");
@@ -318,8 +315,8 @@ export function NewTransactionPage() {
         asset_id: assetId,
         transaction_type: operationMode as "BUY" | "SELL",
         quantity: quantity.trim(),
-        unit_price: unitPrice.trim(),
-        fees: fees.trim() || "0",
+        unit_price: formatBrlPayload(unitPrice),
+        fees: formatBrlPayload(fees || "0"),
         transaction_date: transactionDate,
       });
       await dispatch(loadPortfolioPage());
@@ -342,11 +339,11 @@ export function NewTransactionPage() {
       setError("Preencha conta, ativo e valor bruto do provento.");
       return;
     }
-    const gross = Number(grossAmount.replace(",", ".").trim());
+    const gross = parseBrlInput(grossAmount);
     const tax = TAX_EXEMPT_INCOME_TYPES.has(incomeType)
       ? 0
-      : Number((taxWithheld || "0").replace(",", ".").trim());
-    if (!Number.isFinite(gross) || gross < 0 || !Number.isFinite(tax) || tax < 0) {
+      : (parseBrlInput(taxWithheld || "0") ?? NaN);
+    if (gross === null || gross < 0 || !Number.isFinite(tax) || tax < 0) {
       setError("Valores financeiros inválidos.");
       return;
     }
@@ -363,9 +360,9 @@ export function NewTransactionPage() {
         brokerage_account_id: brokerageAccountId,
         asset_id: assetId,
         income_type: incomeType,
-        gross_amount: formatMoneyPayload(String(gross)),
-        tax_withheld: formatMoneyPayload(String(tax)),
-        net_amount: formatMoneyPayload(String(net)),
+        gross_amount: formatBrlPayload(grossAmount),
+        tax_withheld: formatBrlPayload(String(tax)),
+        net_amount: formatBrlPayload(String(net)),
         payment_date: paymentDate,
         ex_date: exDate.trim() ? exDate : null,
       });
@@ -387,8 +384,8 @@ export function NewTransactionPage() {
       setError("Preencha conta, ativo e saldo bruto.");
       return;
     }
-    const value = Number(currentValue.replace(",", ".").trim());
-    if (!Number.isFinite(value) || value <= 0) {
+    const value = parseBrlInput(currentValue);
+    if (value === null || value <= 0) {
       setError("Informe um saldo bruto maior que zero.");
       return;
     }
@@ -398,16 +395,16 @@ export function NewTransactionPage() {
         setError("Informe o valor aplicado (capital inicial do título).");
         return;
       }
-      const applied = Number(appliedValue.replace(",", ".").trim());
-      if (!Number.isFinite(applied) || applied <= 0) {
+      const applied = parseBrlInput(appliedValue);
+      if (applied === null || applied <= 0) {
         setError("Informe um valor aplicado maior que zero.");
         return;
       }
-      appliedPayload = formatMoneyPayload(String(applied));
+      appliedPayload = formatBrlPayload(appliedValue);
     } else if (appliedValue.trim()) {
-      const applied = Number(appliedValue.replace(",", ".").trim());
-      if (Number.isFinite(applied) && applied > 0) {
-        appliedPayload = formatMoneyPayload(String(applied));
+      const applied = parseBrlInput(appliedValue);
+      if (applied !== null && applied > 0) {
+        appliedPayload = formatBrlPayload(appliedValue);
       }
     }
     if (
@@ -425,7 +422,7 @@ export function NewTransactionPage() {
         brokerage_account_id: brokerageAccountId,
         asset_id: assetId,
         ...(appliedPayload ? { applied_value: appliedPayload } : {}),
-        current_value: formatMoneyPayload(String(value)),
+        current_value: formatBrlPayload(currentValue),
         valuation_date: valuationDate,
       });
       await dispatch(loadPortfolioPage());
@@ -792,21 +789,19 @@ function TransactionFormFields(props: {
           className={`${inputClassName} font-mono-financial font-bold`}
           required
         />
-        <TextField
+        <BrlTextField
           id="unit-price"
           label="Preço unitário"
-          inputMode="decimal"
           value={unitPrice}
-          onChange={(e) => setUnitPrice(e.target.value)}
+          onBrlChange={setUnitPrice}
           className={`${inputClassName} font-mono-financial font-bold`}
           required
         />
-        <TextField
+        <BrlTextField
           id="fees"
           label="Taxas & B3"
-          inputMode="decimal"
           value={fees}
-          onChange={(e) => setFees(e.target.value)}
+          onBrlChange={setFees}
           className={`${inputClassName} font-mono-financial`}
         />
       </div>

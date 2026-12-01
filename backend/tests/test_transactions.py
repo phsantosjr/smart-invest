@@ -144,3 +144,117 @@ async def test_sell_exceeding_custody_is_rejected(
 
     assert response.status_code == 400
     assert "saldo insuficiente" in response.json()["detail"].lower()
+
+
+@pytest.mark.asyncio
+async def test_update_transaction(client: AsyncClient, db_session: AsyncSession):
+    user = await create_user(db_session, email="editor@test.com", password="secret123")
+    institution = await create_institution(db_session)
+    account = await create_brokerage_account(
+        db_session,
+        user=user,
+        institution=institution,
+    )
+    asset = await create_asset(db_session)
+    headers = await login_headers(client, "editor@test.com", "secret123")
+
+    create = await client.post(
+        "/api/v1/transactions",
+        headers=headers,
+        json={
+            "brokerage_account_id": str(account.id),
+            "asset_id": str(asset.id),
+            "transaction_type": "BUY",
+            "quantity": "50",
+            "unit_price": "10",
+            "fees": "1",
+            "transaction_date": "2026-04-01",
+        },
+    )
+    assert create.status_code == 201
+    tx_id = create.json()["id"]
+
+    response = await client.patch(
+        f"/api/v1/transactions/{tx_id}",
+        headers=headers,
+        json={
+            "brokerage_account_id": str(account.id),
+            "asset_id": str(asset.id),
+            "transaction_type": "BUY",
+            "quantity": "60",
+            "unit_price": "11",
+            "fees": "2",
+            "transaction_date": "2026-04-02",
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["quantity"] == "60.000000"
+    assert body["unit_price"] == "11.0000"
+    assert body["transaction_date"] == "2026-04-02"
+    assert body["asset"]["id"] == str(asset.id)
+
+
+@pytest.mark.asyncio
+async def test_update_sell_exceeding_custody_is_rejected(
+    client: AsyncClient,
+    db_session: AsyncSession,
+):
+    user = await create_user(db_session, email="edit-sell@test.com", password="secret123")
+    institution = await create_institution(db_session)
+    account = await create_brokerage_account(
+        db_session,
+        user=user,
+        institution=institution,
+    )
+    asset = await create_asset(db_session)
+    headers = await login_headers(client, "edit-sell@test.com", "secret123")
+
+    buy = await client.post(
+        "/api/v1/transactions",
+        headers=headers,
+        json={
+            "brokerage_account_id": str(account.id),
+            "asset_id": str(asset.id),
+            "transaction_type": "BUY",
+            "quantity": "40",
+            "unit_price": "10",
+            "fees": "0",
+            "transaction_date": "2026-05-01",
+        },
+    )
+    assert buy.status_code == 201
+
+    sell = await client.post(
+        "/api/v1/transactions",
+        headers=headers,
+        json={
+            "brokerage_account_id": str(account.id),
+            "asset_id": str(asset.id),
+            "transaction_type": "SELL",
+            "quantity": "10",
+            "unit_price": "11",
+            "fees": "0",
+            "transaction_date": "2026-05-10",
+        },
+    )
+    assert sell.status_code == 201
+    sell_id = sell.json()["id"]
+
+    response = await client.patch(
+        f"/api/v1/transactions/{sell_id}",
+        headers=headers,
+        json={
+            "brokerage_account_id": str(account.id),
+            "asset_id": str(asset.id),
+            "transaction_type": "SELL",
+            "quantity": "50",
+            "unit_price": "11",
+            "fees": "0",
+            "transaction_date": "2026-05-10",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "saldo insuficiente" in response.json()["detail"].lower()
